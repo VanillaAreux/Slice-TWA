@@ -1,6 +1,14 @@
 name: Build and publish Slice Android release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build.yml'
+      - 'app/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:
@@ -51,14 +59,15 @@ jobs:
       - name: Publish latest GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: V1.2.0
-          name: Slice Android 1.2.0
+          tag_name: V1.2.1
+          name: Slice Android 1.2.1
           target_commitish: main
           make_latest: true
           fail_on_unmatched_files: true
           body: |
-            Slice Android 1.2.0
+            Slice Android 1.2.1
 
-            - Updated the app to use https://slicesocial.netlify.app/
-            - Updated internal navigation, downloads, and Android App Links.
+            - Fix Android data exports and downloads from HTTPS, Blob, and data URLs.
+            - Use Android's Save As picker for WebView-generated exports.
+            - Keep the existing app identity and signing key.
           files: out/slice-release.apk
