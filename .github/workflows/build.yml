@@ -56,6 +56,14 @@ jobs:
           "$BT/apksigner" verify --verbose out/slice-release.apk
           unset PASS
 
+      - name: Upload signed APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Slice-Android-1.2.1
+          path: out/slice-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish latest GitHub release
         uses: softprops/action-gh-release@v2
         with:
