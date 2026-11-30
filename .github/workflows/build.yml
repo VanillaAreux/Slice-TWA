@@ -1,14 +1,6 @@
 name: Build and publish Slice Android release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/build.yml'
-      - 'app/**'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:
