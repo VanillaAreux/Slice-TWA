@@ -161,12 +161,16 @@ public class MainActivity extends Activity {
         webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             try {
                 Uri downloadUri = Uri.parse(url);
-                if (!"https".equalsIgnoreCase(downloadUri.getScheme()) ||
-                    !"slicesocial.netlify.app".equalsIgnoreCase(downloadUri.getHost())) {
-                    Toast.makeText(MainActivity.this, "Only Slice file downloads are supported here", Toast.LENGTH_SHORT).show();
+                String scheme = downloadUri.getScheme();
+                String filename = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                if ("blob".equalsIgnoreCase(scheme) || "data".equalsIgnoreCase(scheme)) {
+                    saveWebViewDownload(url, filename, mimeType);
                     return;
                 }
-                String filename = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                if (!"https".equalsIgnoreCase(scheme)) {
+                    Toast.makeText(MainActivity.this, "Only secure HTTPS downloads are supported", Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 DownloadManager.Request request = new DownloadManager.Request(downloadUri);
                 request.setTitle(filename);
                 request.setDescription("Downloading from Slice");
@@ -189,6 +193,23 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new NativeFilesBridge(), "SliceNativeFiles");
         setContentView(webView);
         webView.loadUrl("https://slicesocial.netlify.app/");
+    }
+
+    private void saveWebViewDownload(String url, String filename, String mimeType) {
+        if (webView == null) return;
+        String safeMime = mimeType == null || mimeType.isEmpty() ? "application/octet-stream" : mimeType;
+        String script = "(function(){"
+            + "var u=" + JSONObjectQuote(url) + ";"
+            + "var n=" + JSONObjectQuote(filename) + ";"
+            + "var t=" + JSONObjectQuote(safeMime) + ";"
+            + "window.__sliceNativeDownloadResult=function(result){delete window.__sliceNativeDownloadResult;if(!result||!result.success)console.warn('Slice file save did not complete',result);};"
+            + "fetch(u).then(function(r){if(!r.ok)throw new Error('Download request failed');return r.blob();})"
+            + ".then(function(blob){var reader=new FileReader();reader.onload=function(){var data=String(reader.result).split(',')[1]||'';"
+            + "if(!window.SliceNativeFiles||!window.SliceNativeFiles.saveFile(n,blob.type||t,data,'__sliceNativeDownloadResult')){delete window.__sliceNativeDownloadResult;console.warn('Native file save is unavailable or the file is too large');}};"
+            + "reader.onerror=function(){delete window.__sliceNativeDownloadResult;console.warn('Could not read exported file');};reader.readAsDataURL(blob);})"
+            + ".catch(function(error){delete window.__sliceNativeDownloadResult;console.error('Could not prepare exported file',error);});"
+            + "})();";
+        webView.evaluateJavascript(script, null);
     }
 
     private void createNotificationChannel() {
